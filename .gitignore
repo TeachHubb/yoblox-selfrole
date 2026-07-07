@@ -1,10 +1,9 @@
-# Environment
+# Environment Variables
 .env
 
 # Python Cache
 __pycache__/
 *.py[cod]
-*$py.class
 
 # Virtual Environment
 venv/
@@ -17,9 +16,12 @@ env/
 # PyCharm
 .idea/
 
-# Logs
-*.log
-
-# OS
+# macOS
 .DS_Store
+
+# Windows
 Thumbs.db
+desktop.ini
+
+# Log Files
+*.log
