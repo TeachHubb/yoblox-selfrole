@@ -1,4 +1,5 @@
 import os
+
 import discord
 from dotenv import load_dotenv
 from discord.ext import commands
@@ -15,33 +16,42 @@ TOKEN = os.getenv("TOKEN")
 if not TOKEN:
     raise ValueError(
         "TOKEN tidak ditemukan!\n"
-        "Pastikan file .env berada di folder yang sama dengan bot.py"
+        "Pastikan file .env berada pada folder yang sama dengan bot.py"
     )
 
 # ==========================================================
-# DOR'S STORE CONFIG
+# YOBLOX CONFIG
 # ==========================================================
 
-BOT_NAME = "Dor's BOT"
+BOT_NAME = "YOBLOX"
 
-GOLD = 0xD4AF37
+BOT_PREFIX = "!"
 
-# ==========================================================
-# CHANNEL ID
-# ==========================================================
+EMBED_COLOR = discord.Color.blurple()
 
-WELCOME_CHANNEL_ID = 1515799357948039360
-RULES_CHANNEL_ID = 1515944764900507831
-VERIFY_CHANNEL_ID = 1515797614287913083
-BOOST_CHANNEL_ID = 1515799048223985835
+EMBED_FOOTER = "YOBLOX • Community"
 
 # ==========================================================
-# SELF ROLE
+# CHANNEL CONFIG
 # ==========================================================
 
-SELF_ROLE_CHANNEL = VERIFY_CHANNEL_ID
+# Channel tempat panel Self Role dikirim
+SELF_ROLE_CHANNEL = 1470498490818756877
 
-CUSTOMER_ROLE = 1506561164958765086
+# ==========================================================
+# ROLE CONFIG
+# ==========================================================
+
+# Ganti dengan ID Role Citizen
+CITIZEN_ROLE = 1438554888845000784
+
+# ==========================================================
+# GIF BANNER
+# ==========================================================
+
+GIF_URL = (
+    "https://cdn.discordapp.com/attachments/1470498490818756877/1490736800090689687/standard_2.gif?ex=6a4dc595&is=6a4c7415&hm=8640860778d9a819e9e7908acbb88db0250227196fc1d482f6294dda0f3bd89c&"
+)
 
 # ==========================================================
 # BOT INTENTS
@@ -59,7 +69,7 @@ intents.presences = True
 # ==========================================================
 
 bot = commands.Bot(
-    command_prefix="!",
+    command_prefix=BOT_PREFIX,
     intents=intents,
     help_command=None
 )
@@ -68,29 +78,63 @@ bot = commands.Bot(
 # CONSTANT
 # ==========================================================
 
-EMBED_FOOTER = "Dor's Store"
+SUCCESS_COLOR = discord.Color.green()
+
+ERROR_COLOR = discord.Color.red()
+
+REMOVE_COLOR = discord.Color.orange()
+
+BUTTON_LABEL = "Citizen"
+
+BUTTON_EMOJI = "🔰"
+
+BUTTON_STYLE = discord.ButtonStyle.success
+
+BUTTON_CUSTOM_ID = "yoblox_citizen"
 
 # ==========================================================
-# SELF ROLE VIEW
+# EMBED DESCRIPTION
 # ==========================================================
 
-class CustomerRoleView(View):
+SELFROLE_DESCRIPTION = (
+    "## 📌 INFORMATION\n\n"
+
+    "👋 Selamat datang di **YOBLOX Community!**\n"
+
+    "🔰 Ambil role **Citizen** untuk mendapatkan akses penuh ke seluruh server.\n"
+
+    "🌐 Jelajahi berbagai channel, ikuti event komunitas, dan temui member baru.\n"
+
+    "✨ Kami senang kamu menjadi bagian dari **YOBLOX**.\n\n"
+
+    "━━━━━━━━━━━━━━━━━━━━━━\n\n"
+
+    "## 🔰 CITIZEN ROLE\n\n"
+
+    "Tekan tombol **Citizen** di bawah untuk mendapatkan "
+    "atau menghapus role kapan saja."
+)
+# ==========================================================
+# CITIZEN ROLE VIEW
+# ==========================================================
+
+class CitizenRoleView(View):
 
     def __init__(self):
         super().__init__(timeout=None)
 
-        customer_button = Button(
-            label="Customer",
-            emoji="💎",
-            style=discord.ButtonStyle.secondary,
-            custom_id="customer_role"
+        citizen_button = Button(
+            label=BUTTON_LABEL,
+            emoji=BUTTON_EMOJI,
+            style=BUTTON_STYLE,
+            custom_id=BUTTON_CUSTOM_ID
         )
 
-        customer_button.callback = self.customer_callback
+        citizen_button.callback = self.citizen_callback
 
-        self.add_item(customer_button)
+        self.add_item(citizen_button)
 
-    async def customer_callback(
+    async def citizen_callback(
         self,
         interaction: discord.Interaction
     ):
@@ -100,8 +144,12 @@ class CustomerRoleView(View):
         )
 
         role = interaction.guild.get_role(
-            CUSTOMER_ROLE
+            CITIZEN_ROLE
         )
+
+        # ==========================================
+        # VALIDATION
+        # ==========================================
 
         if member is None:
 
@@ -113,27 +161,42 @@ class CustomerRoleView(View):
         if role is None:
 
             return await interaction.response.send_message(
-                "❌ Role Customer tidak ditemukan.",
+                "❌ Role Citizen tidak ditemukan.",
                 ephemeral=True
             )
 
-        try:
+        me = interaction.guild.me
 
-            # ==========================================
-            # REMOVE ROLE
-            # ==========================================
+        if role >= me.top_role:
 
-            if role in member.roles:
+            return await interaction.response.send_message(
+                (
+                    "❌ Role Citizen berada di atas role bot.\n\n"
+                    "Pindahkan role bot ke atas Role Citizen."
+                ),
+                ephemeral=True
+            )
 
-                await member.remove_roles(role)
+        # ==========================================
+        # REMOVE ROLE
+        # ==========================================
+
+        if role in member.roles:
+
+            try:
+
+                await member.remove_roles(
+                    role,
+                    reason="YOBLOX Self Role"
+                )
 
                 embed = discord.Embed(
-                    title="❌ Role Dihapus",
+                    title="🔰 Citizen Role",
                     description=(
                         f"Role {role.mention} berhasil dihapus.\n\n"
                         "Kamu dapat mengambil role kembali kapan saja."
                     ),
-                    color=discord.Color.red()
+                    color=REMOVE_COLOR
                 )
 
                 embed.set_footer(
@@ -145,27 +208,42 @@ class CustomerRoleView(View):
                     ephemeral=True
                 )
 
-            # ==========================================
-            # ADD ROLE
-            # ==========================================
+            except discord.Forbidden:
 
-            await member.add_roles(role)
+                return await interaction.response.send_message(
+                    (
+                        "❌ Bot tidak memiliki izin "
+                        "**Manage Roles**."
+                    ),
+                    ephemeral=True
+                )
+
+        # ==========================================
+        # ADD ROLE
+        # ==========================================
+
+        try:
+
+            await member.add_roles(
+                role,
+                reason="YOBLOX Self Role"
+            )
 
             embed = discord.Embed(
-                title="✅ Role Ditambahkan",
+                title="🎉 Selamat Datang!",
                 description=(
-                    f"Selamat datang di **Dor's Store** 👑\n\n"
                     f"Role {role.mention} berhasil ditambahkan.\n\n"
-                    "Selamat berbelanja dan semoga nyaman berada di server kami."
+                    "Selamat datang di **YOBLOX Community!**\n\n"
+                    "Semoga betah dan selamat menikmati komunitas kami. 🚀"
                 ),
-                color=GOLD
+                color=SUCCESS_COLOR
             )
 
-            embed.set_thumbnail(
-                url=interaction.guild.icon.url
-                if interaction.guild.icon
-                else discord.Embed.Empty
-            )
+            if interaction.guild.icon:
+
+                embed.set_thumbnail(
+                    url=interaction.guild.icon.url
+                )
 
             embed.set_footer(
                 text=EMBED_FOOTER
@@ -180,10 +258,8 @@ class CustomerRoleView(View):
 
             await interaction.response.send_message(
                 (
-                    "❌ Bot tidak memiliki izin **Manage Roles**.\n\n"
-                    "Pastikan:\n"
-                    "• Role bot berada di atas role Customer.\n"
-                    "• Bot memiliki permission Manage Roles."
+                    "❌ Bot tidak memiliki permission "
+                    "**Manage Roles**."
                 ),
                 ephemeral=True
             )
@@ -191,10 +267,9 @@ class CustomerRoleView(View):
         except Exception as e:
 
             await interaction.response.send_message(
-                f"❌ Terjadi kesalahan:\n```{e}```",
+                f"❌ Terjadi kesalahan.\n```{e}```",
                 ephemeral=True
             )
-
 # ==========================================================
 # BOT READY
 # ==========================================================
@@ -202,110 +277,30 @@ class CustomerRoleView(View):
 @bot.event
 async def on_ready():
 
-    # Persistent Self Role
-    bot.add_view(CustomerRoleView())
+    # Persistent Button
+    bot.add_view(CitizenRoleView())
 
-    print("=" * 50)
-    print("✅ LOGIN BERHASIL")
-    print(f"🤖 Bot : {bot.user}")
-    print(f"🆔 ID  : {bot.user.id}")
-    print("=" * 50)
+    print("=" * 60)
+    print("✅ BOT BERHASIL ONLINE")
+    print("=" * 60)
+    print(f"🤖 Bot Name : {bot.user}")
+    print(f"🆔 Bot ID   : {bot.user.id}")
+    print(f"📚 Guild    : {len(bot.guilds)}")
+    print("=" * 60)
+
+    activity = discord.Activity(
+        type=discord.ActivityType.watching,
+        name="YOBLOX Community 🔰"
+    )
 
     await bot.change_presence(
-        activity=discord.Activity(
-            type=discord.ActivityType.watching,
-            name="Dor's Store 👑"
-        )
+        status=discord.Status.online,
+        activity=activity
     )
 
-    print("✅ Bot berhasil online.")
-
-# ==========================================================
-# WELCOME MESSAGE
-# ==========================================================
-
-@bot.event
-async def on_member_join(member):
-
-    channel = bot.get_channel(WELCOME_CHANNEL_ID)
-
-    if channel is None:
-        print("❌ Welcome Channel tidak ditemukan.")
-        return
-
-    rules_channel = member.guild.get_channel(RULES_CHANNEL_ID)
-    verify_channel = member.guild.get_channel(VERIFY_CHANNEL_ID)
-
-    embed = discord.Embed(
-        title="👋 Selamat Datang!",
-        description=(
-            f"Halo {member.mention}, selamat datang di **Dor's Store**.\n\n"
-            "Silakan ikuti langkah berikut sebelum mulai beraktivitas:\n\n"
-            f"📜 **Rules** : {rules_channel.mention}\n"
-            f"✅ **Verification** : {verify_channel.mention}\n\n"
-            "Semoga betah dan selamat berbelanja! 🛒"
-        ),
-        color=GOLD
-    )
-
-    embed.set_thumbnail(
-        url=member.display_avatar.url
-    )
-
-    embed.set_footer(
-        text=EMBED_FOOTER
-    )
-
-    try:
-        await channel.send(embed=embed)
-
-    except Exception as e:
-        print(f"❌ Welcome Error : {e}")
-
-# ==========================================================
-# SERVER BOOST
-# ==========================================================
-
-@bot.event
-async def on_member_update(before, after):
-
-    # Member baru saja boost
-    if before.premium_since is None and after.premium_since is not None:
-
-        channel = bot.get_channel(BOOST_CHANNEL_ID)
-
-        if channel is None:
-            return
-
-        embed = discord.Embed(
-            title="🚀 Server Boost!",
-            description=(
-                f"{after.mention} baru saja melakukan **Server Boost**.\n\n"
-                "Terima kasih atas dukunganmu untuk **Dor's Store**! 💎"
-            ),
-            color=GOLD
-        )
-
-        embed.set_thumbnail(
-            url=after.display_avatar.url
-        )
-
-        embed.add_field(
-            name="✨ Boost Level",
-            value=f"Level **{after.guild.premium_tier}**",
-            inline=False
-        )
-
-        embed.set_footer(
-            text=EMBED_FOOTER
-        )
-
-        try:
-            await channel.send(embed=embed)
-
-        except Exception as e:
-            print(f"❌ Boost Error : {e}")
-
+    print("✅ Persistent Button Loaded")
+    print("✅ Status Updated")
+    print("🚀 YOBLOX Ready!")
 # ==========================================================
 # COMMAND : PING
 # ==========================================================
@@ -321,10 +316,10 @@ async def ping(ctx):
     embed = discord.Embed(
         title="🏓 Pong!",
         description=(
-            f"**Latency :** `{latency} ms`\n\n"
+            f"**Latency:** `{latency} ms`\n\n"
             "Bot berjalan dengan normal."
         ),
-        color=GOLD
+        color=EMBED_COLOR
     )
 
     embed.set_footer(
@@ -348,48 +343,45 @@ async def selfrole(ctx):
     channel = bot.get_channel(SELF_ROLE_CHANNEL)
 
     if channel is None:
+
         return await ctx.send(
             "❌ Channel Self Role tidak ditemukan."
         )
 
+    # Hapus command agar chat bersih
+    try:
+        await ctx.message.delete()
+    except discord.Forbidden:
+        pass
+
     embed = discord.Embed(
-        description=(
-            "## 📌 INFORMATION\n\n"
-            "✅ **Ambil role** untuk mendapatkan akses penuh ke server.\n"
-            "🛒 **Lihat produk** pada kategori **Store**.\n"
-            "📜 **Wajib membaca Rules** sebelum melakukan transaksi.\n"
-            "🎫 **Gunakan Ticket** apabila ingin mengorder sesuatu.\n"
-            "━━━━━━━━━━━━━━━━━━━━━━\n\n"
-            "## 💎 CUSTOMER ROLE\n\n"
-            "Tekan tombol **Customer** di bawah untuk\n"
-            "mendapatkan atau menghapus role."
-        ),
-        color=GOLD
+        title="🎭 YOBLOX",
+        description=SELFROLE_DESCRIPTION,
+        color=EMBED_COLOR
     )
 
-    if bot.user.avatar:
-        embed.set_thumbnail(
-            url=bot.user.avatar.url
-        )
+    # GIF Banner
+    if GIF_URL:
+        embed.set_image(url=GIF_URL)
 
+    # Logo Server
     if ctx.guild.icon:
-        embed.set_author(
-            name=ctx.guild.name,
-            icon_url=ctx.guild.icon.url
+        embed.set_thumbnail(
+            url=ctx.guild.icon.url
         )
 
     embed.set_footer(
-        text="Dor's Store • Self Role"
+        text=EMBED_FOOTER
     )
 
     await channel.send(
         embed=embed,
-        view=CustomerRoleView()
+        view=CitizenRoleView()
     )
 
     success = discord.Embed(
         description="✅ Panel Self Role berhasil dikirim.",
-        color=discord.Color.green()
+        color=SUCCESS_COLOR
     )
 
     await ctx.send(
@@ -413,12 +405,12 @@ async def selfrole_error(ctx, error):
                 "Kamu harus memiliki permission "
                 "**Administrator** untuk menggunakan command ini."
             ),
-            color=discord.Color.red()
+            color=ERROR_COLOR
         )
 
         return await ctx.send(
             embed=embed,
-            delete_after=8
+            delete_after=5
         )
 
     raise error
@@ -440,12 +432,13 @@ if __name__ == "__main__":
     except discord.LoginFailure:
 
         print("\n❌ TOKEN BOT INVALID")
-        print("Silakan cek kembali TOKEN pada file .env")
+        print("Silakan periksa kembali TOKEN pada file .env")
 
     except KeyboardInterrupt:
 
-        print("\n🛑 Bot dihentikan.")
+        print("\n🛑 Bot dihentikan oleh pengguna.")
 
     except Exception as e:
 
-        print(f"\n❌ ERROR : {e}")
+        print(f"\n❌ Terjadi kesalahan saat menjalankan bot:")
+        print(e)
