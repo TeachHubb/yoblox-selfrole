@@ -142,8 +142,6 @@ SELFROLE_DESCRIPTION = (
 # ==========================================================
 
 GAMEROLE_DESCRIPTION = (
-    "## 🎮 GAME ROLE\n\n"
-
     "Pilih game favoritmu untuk mendapatkan akses "
     "ke channel dan informasi sesuai game yang kamu mainkan.\n\n"
 
@@ -401,13 +399,11 @@ class GameRoleView(View):
                     role,
                     reason="YOBLOX Game Role"
                 )
-
+                
                 embed = discord.Embed(
                     title="🎮 Game Role",
-                    description=(
-                        f"Role {role.mention} berhasil dihapus."
-                    ),
-                    color=REMOVE_COLOR
+                    description=GAMEROLE_DESCRIPTION,
+                    color=EMBED_COLOR
                 )
 
                 embed.set_footer(text=EMBED_FOOTER)
