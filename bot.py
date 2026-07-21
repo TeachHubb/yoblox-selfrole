@@ -399,11 +399,13 @@ class GameRoleView(View):
                     role,
                     reason="YOBLOX Game Role"
                 )
-                
+
                 embed = discord.Embed(
                     title="🎮 Game Role",
-                    description=GAMEROLE_DESCRIPTION,
-                    color=EMBED_COLOR
+                    description=(
+                        f"Role {role.mention} berhasil dihapus."
+                    ),
+                    color=REMOVE_COLOR
                 )
 
                 embed.set_footer(text=EMBED_FOOTER)
@@ -559,8 +561,6 @@ async def ping(ctx):
     embed.set_footer(text=EMBED_FOOTER)
 
     await ctx.send(embed=embed)
-
-
 # ==========================================================
 # COMMAND : SELF ROLE PANEL
 # ==========================================================
@@ -640,7 +640,7 @@ async def gamerole(ctx):
         pass
 
     embed = discord.Embed(
-        title="🎮 YOBLOX",
+        title="🎮 Game Role",
         description=GAMEROLE_DESCRIPTION,
         color=EMBED_COLOR
     )
