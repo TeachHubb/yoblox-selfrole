@@ -149,11 +149,13 @@ GAMEROLE_DESCRIPTION = (
 
     "━━━━━━━━━━━━━━━━━━━━━━\n\n"
 
-    "🟥 Roblox\n"
-    "🟨 Valorant\n"
-    "🟦 Mobile Legends\n\n"
+    f"{ROBLOX_EMOJI} **Roblox**\n"
+    f"{VALORANT_EMOJI} **Valorant**\n"
+    f"{MOBILE_LEGENDS_EMOJI} **Mobile Legends**\n\n"
 
-    "Tekan tombol game di bawah untuk mengambil "
+    "━━━━━━━━━━━━━━━━━━━━━━\n\n"
+
+    "Tekan tombol di bawah untuk mengambil "
     "atau menghapus role kapan saja."
 )
 # ==========================================================
