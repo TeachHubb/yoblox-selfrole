@@ -24,7 +24,6 @@ if not TOKEN:
 # ==========================================================
 
 BOT_NAME = "YOBLOX"
-
 BOT_PREFIX = "!"
 
 EMBED_COLOR = discord.Color.blurple()
@@ -35,15 +34,44 @@ EMBED_FOOTER = "YOBLOX • Community"
 # CHANNEL CONFIG
 # ==========================================================
 
-# Channel tempat panel Self Role dikirim
+# Channel Panel Citizen
 SELF_ROLE_CHANNEL = 1470498490818756877
+
+# Channel Panel Game
+GAME_ROLE_CHANNEL = 1470498490818756877
 
 # ==========================================================
 # ROLE CONFIG
 # ==========================================================
 
-# Ganti dengan ID Role Citizen
 CITIZEN_ROLE = 1438554888845000784
+
+# ==========================================================
+# GAME ROLE CONFIG
+# ==========================================================
+
+ROBLOX_ROLE = 1529083414869839973
+VALORANT_ROLE = 1529083451670794351
+MOBILE_LEGENDS_ROLE = 1529083498340552796
+
+# ==========================================================
+# CUSTOM EMOJI
+# ==========================================================
+
+ROBLOX_EMOJI = discord.PartialEmoji(
+    name="roblox",
+    id=1529086818367311873
+)
+
+VALORANT_EMOJI = discord.PartialEmoji(
+    name="valorant",
+    id=1529086677006680064
+)
+
+MOBILE_LEGENDS_EMOJI = discord.PartialEmoji(
+    name="mobilelegends",
+    id=1529086764797661314
+)
 
 # ==========================================================
 # GIF BANNER
@@ -58,7 +86,6 @@ GIF_URL = (
 # ==========================================================
 
 intents = discord.Intents.default()
-
 intents.guilds = True
 intents.members = True
 intents.message_content = True
@@ -79,17 +106,12 @@ bot = commands.Bot(
 # ==========================================================
 
 SUCCESS_COLOR = discord.Color.green()
-
 ERROR_COLOR = discord.Color.red()
-
 REMOVE_COLOR = discord.Color.orange()
 
 BUTTON_LABEL = "Citizen"
-
 BUTTON_EMOJI = "🔰"
-
 BUTTON_STYLE = discord.ButtonStyle.success
-
 BUTTON_CUSTOM_ID = "yoblox_citizen"
 
 # ==========================================================
@@ -112,6 +134,26 @@ SELFROLE_DESCRIPTION = (
     "## 🔰 CITIZEN ROLE\n\n"
 
     "Tekan tombol **Citizen** di bawah untuk mendapatkan "
+    "atau menghapus role kapan saja."
+)
+
+# ==========================================================
+# GAME ROLE DESCRIPTION
+# ==========================================================
+
+GAMEROLE_DESCRIPTION = (
+    "## 🎮 GAME ROLE\n\n"
+
+    "Pilih game favoritmu untuk mendapatkan akses "
+    "ke channel dan informasi sesuai game yang kamu mainkan.\n\n"
+
+    "━━━━━━━━━━━━━━━━━━━━━━\n\n"
+
+    "🟥 Roblox\n"
+    "🟨 Valorant\n"
+    "🟦 Mobile Legends\n\n"
+
+    "Tekan tombol game di bawah untuk mengambil "
     "atau menghapus role kapan saja."
 )
 # ==========================================================
@@ -271,6 +313,197 @@ class CitizenRoleView(View):
                 ephemeral=True
             )
 # ==========================================================
+# GAME ROLE VIEW
+# ==========================================================
+
+class GameRoleView(View):
+
+    def __init__(self):
+        super().__init__(timeout=None)
+
+        self.add_item(
+            Button(
+                label="Roblox",
+                emoji=ROBLOX_EMOJI,
+                style=discord.ButtonStyle.secondary,
+                custom_id="game_roblox"
+            )
+        )
+
+        self.add_item(
+            Button(
+                label="Valorant",
+                emoji=VALORANT_EMOJI,
+                style=discord.ButtonStyle.secondary,
+                custom_id="game_valorant"
+            )
+        )
+
+        self.add_item(
+            Button(
+                label="Mobile Legends",
+                emoji=MOBILE_LEGENDS_EMOJI,
+                style=discord.ButtonStyle.secondary,
+                custom_id="game_mobile_legends"
+            )
+        )
+
+        self.children[0].callback = self.roblox_callback
+        self.children[1].callback = self.valorant_callback
+        self.children[2].callback = self.mobile_legends_callback
+
+    # ======================================================
+    # UNIVERSAL TOGGLE ROLE
+    # ======================================================
+
+    async def toggle_role(
+        self,
+        interaction: discord.Interaction,
+        role_id: int,
+        role_name: str
+    ):
+
+        member = interaction.guild.get_member(interaction.user.id)
+
+        if member is None:
+            return await interaction.response.send_message(
+                "❌ Member tidak ditemukan.",
+                ephemeral=True
+            )
+
+        role = interaction.guild.get_role(role_id)
+
+        if role is None:
+            return await interaction.response.send_message(
+                f"❌ Role {role_name} tidak ditemukan.",
+                ephemeral=True
+            )
+
+        me = interaction.guild.me
+
+        if role >= me.top_role:
+            return await interaction.response.send_message(
+                "❌ Role berada di atas role bot.",
+                ephemeral=True
+            )
+
+        # ==========================================
+        # REMOVE ROLE
+        # ==========================================
+
+        if role in member.roles:
+
+            try:
+
+                await member.remove_roles(
+                    role,
+                    reason="YOBLOX Game Role"
+                )
+
+                embed = discord.Embed(
+                    title="🎮 Game Role",
+                    description=(
+                        f"Role {role.mention} berhasil dihapus."
+                    ),
+                    color=REMOVE_COLOR
+                )
+
+                embed.set_footer(text=EMBED_FOOTER)
+
+                return await interaction.response.send_message(
+                    embed=embed,
+                    ephemeral=True
+                )
+
+            except discord.Forbidden:
+
+                return await interaction.response.send_message(
+                    "❌ Bot tidak memiliki permission **Manage Roles**.",
+                    ephemeral=True
+                )
+
+        # ==========================================
+        # ADD ROLE
+        # ==========================================
+
+        try:
+
+            await member.add_roles(
+                role,
+                reason="YOBLOX Game Role"
+            )
+
+            embed = discord.Embed(
+                title="✅ Role Ditambahkan",
+                description=(
+                    f"Role {role.mention} berhasil ditambahkan.\n\n"
+                    f"Selamat bermain **{role_name}**! 🎉"
+                ),
+                color=SUCCESS_COLOR
+            )
+
+            if interaction.guild.icon:
+                embed.set_thumbnail(
+                    url=interaction.guild.icon.url
+                )
+
+            embed.set_footer(
+                text=EMBED_FOOTER
+            )
+
+            await interaction.response.send_message(
+                embed=embed,
+                ephemeral=True
+            )
+
+        except discord.Forbidden:
+
+            await interaction.response.send_message(
+                "❌ Bot tidak memiliki permission **Manage Roles**.",
+                ephemeral=True
+            )
+
+        except Exception as e:
+
+            await interaction.response.send_message(
+                f"❌ Terjadi kesalahan.\n```{e}```",
+                ephemeral=True
+            )
+
+    # ======================================================
+    # CALLBACK
+    # ======================================================
+
+    async def roblox_callback(
+        self,
+        interaction: discord.Interaction
+    ):
+        await self.toggle_role(
+            interaction,
+            ROBLOX_ROLE,
+            "Roblox"
+        )
+
+    async def valorant_callback(
+        self,
+        interaction: discord.Interaction
+    ):
+        await self.toggle_role(
+            interaction,
+            VALORANT_ROLE,
+            "Valorant"
+        )
+
+    async def mobile_legends_callback(
+        self,
+        interaction: discord.Interaction
+    ):
+        await self.toggle_role(
+            interaction,
+            MOBILE_LEGENDS_ROLE,
+            "Mobile Legends"
+        )
+# ==========================================================
 # BOT READY
 # ==========================================================
 
@@ -279,6 +512,7 @@ async def on_ready():
 
     # Persistent Button
     bot.add_view(CitizenRoleView())
+    bot.add_view(GameRoleView())
 
     print("=" * 60)
     print("✅ BOT BERHASIL ONLINE")
@@ -298,9 +532,11 @@ async def on_ready():
         activity=activity
     )
 
-    print("✅ Persistent Button Loaded")
-    print("✅ Status Updated")
+    print("✅ Citizen Role Loaded")
+    print("✅ Game Role Loaded")
     print("🚀 YOBLOX Ready!")
+
+
 # ==========================================================
 # COMMAND : PING
 # ==========================================================
@@ -322,9 +558,7 @@ async def ping(ctx):
         color=EMBED_COLOR
     )
 
-    embed.set_footer(
-        text=EMBED_FOOTER
-    )
+    embed.set_footer(text=EMBED_FOOTER)
 
     await ctx.send(embed=embed)
 
@@ -343,12 +577,10 @@ async def selfrole(ctx):
     channel = bot.get_channel(SELF_ROLE_CHANNEL)
 
     if channel is None:
-
         return await ctx.send(
             "❌ Channel Self Role tidak ditemukan."
         )
 
-    # Hapus command agar chat bersih
     try:
         await ctx.message.delete()
     except discord.Forbidden:
@@ -360,19 +592,15 @@ async def selfrole(ctx):
         color=EMBED_COLOR
     )
 
-    # GIF Banner
     if GIF_URL:
         embed.set_image(url=GIF_URL)
 
-    # Logo Server
     if ctx.guild.icon:
         embed.set_thumbnail(
             url=ctx.guild.icon.url
         )
 
-    embed.set_footer(
-        text=EMBED_FOOTER
-    )
+    embed.set_footer(text=EMBED_FOOTER)
 
     await channel.send(
         embed=embed,
@@ -380,7 +608,7 @@ async def selfrole(ctx):
     )
 
     success = discord.Embed(
-        description="✅ Panel Self Role berhasil dikirim.",
+        description="✅ Panel Citizen Role berhasil dikirim.",
         color=SUCCESS_COLOR
     )
 
@@ -391,29 +619,96 @@ async def selfrole(ctx):
 
 
 # ==========================================================
+# COMMAND : GAME ROLE PANEL
+# ==========================================================
+
+@bot.command(
+    name="gamerole",
+    help="Mengirim panel Game Role."
+)
+@commands.has_permissions(administrator=True)
+async def gamerole(ctx):
+
+    channel = bot.get_channel(GAME_ROLE_CHANNEL)
+
+    if channel is None:
+        return await ctx.send(
+            "❌ Channel Game Role tidak ditemukan."
+        )
+
+    try:
+        await ctx.message.delete()
+    except discord.Forbidden:
+        pass
+
+    embed = discord.Embed(
+        title="🎮 YOBLOX",
+        description=GAMEROLE_DESCRIPTION,
+        color=EMBED_COLOR
+    )
+
+    if GIF_URL:
+        embed.set_image(url=GIF_URL)
+
+    if ctx.guild.icon:
+        embed.set_thumbnail(
+            url=ctx.guild.icon.url
+        )
+
+    embed.set_footer(text=EMBED_FOOTER)
+
+    await channel.send(
+        embed=embed,
+        view=GameRoleView()
+    )
+
+    success = discord.Embed(
+        description="✅ Panel Game Role berhasil dikirim.",
+        color=SUCCESS_COLOR
+    )
+
+    await ctx.send(
+        embed=success,
+        delete_after=5
+    )
+# ==========================================================
 # COMMAND ERROR
 # ==========================================================
+
+async def send_permission_error(ctx):
+
+    embed = discord.Embed(
+        title="❌ Permission Ditolak",
+        description=(
+            "Kamu harus memiliki permission "
+            "**Administrator** untuk menggunakan command ini."
+        ),
+        color=ERROR_COLOR
+    )
+
+    await ctx.send(
+        embed=embed,
+        delete_after=5
+    )
+
 
 @selfrole.error
 async def selfrole_error(ctx, error):
 
     if isinstance(error, commands.MissingPermissions):
-
-        embed = discord.Embed(
-            title="❌ Permission Ditolak",
-            description=(
-                "Kamu harus memiliki permission "
-                "**Administrator** untuk menggunakan command ini."
-            ),
-            color=ERROR_COLOR
-        )
-
-        return await ctx.send(
-            embed=embed,
-            delete_after=5
-        )
+        return await send_permission_error(ctx)
 
     raise error
+
+
+@gamerole.error
+async def gamerole_error(ctx, error):
+
+    if isinstance(error, commands.MissingPermissions):
+        return await send_permission_error(ctx)
+
+    raise error
+
 
 # ==========================================================
 # RUN BOT
@@ -440,5 +735,5 @@ if __name__ == "__main__":
 
     except Exception as e:
 
-        print(f"\n❌ Terjadi kesalahan saat menjalankan bot:")
+        print("\n❌ Terjadi kesalahan saat menjalankan bot:")
         print(e)
